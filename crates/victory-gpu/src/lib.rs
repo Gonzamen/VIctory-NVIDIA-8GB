@@ -56,6 +56,8 @@ mod port;
 #[cfg(windows)]
 mod land;
 pub mod list;
+#[cfg(windows)]
+mod mfg;
 pub mod object;
 pub mod pipeline;
 #[cfg(windows)]
