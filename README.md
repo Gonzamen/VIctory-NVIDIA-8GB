@@ -15,6 +15,9 @@ with community changes merged on top and settings measured on an **RTX 3070 8 GB
 | Base | [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) `64d4931` (itself on [readmet3xt-lab/foxhound](https://github.com/readmet3xt-lab/foxhound)) | DLSS upscaling, AMD FSR 3 frame generation on RTX 20/30, F1 settings menu, F3 stats panel, water without dark blocks, native DualShock 4 / DualSense support |
 | Lit interiors, Reflex, 8 GB tuning | [mazenelnahal11/betterVIctory-Nvidia](https://github.com/mazenelnahal11/betterVIctory-Nvidia) `a6b73686`, merged by hand onto the newer base | A minimum ambient light so unlit rooms are no longer pitch black (`VICTORY_AMBIENT_FLOOR`, tunable in F1), NVIDIA Reflex, the constants heap read in place (`VICTORY_PORT_CONSTANTS=1`), optional 3x-6x optical-flow frame generation, GTA PC mouse and keyboard controls |
 | Clean reflections | [trustno1-coder/VIctory-NVIDIA PR #428](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/428) by PsyloZ | No white grain on glossy floors and counters indoors; glass and eyes no longer glow white or violet; water keeps its reflection |
+| 1440p HUD scale | [trustno1 PR #541](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/541) by Remorc-e | Series X's 1440p output no longer draws the HUD and menus 1.5x too large |
+| Paired wave64 shaders | [trustno1 PR #348](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/348), merged by hand | With `-WavePairs`, the title's wave64 compute programs that did not translate before (particles on models, triangle clip, underwater volumetrics) do, and their draws are no longer dropped |
+| CPU and VRAM performance | trustno1 PRs [#635](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/635), [#641](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/641), [#516](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/516), [#614](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/614), [#537](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/537) (without `panic = "abort"`), [#542](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/542), and the opt-in [#543](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/543), [#568](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/568), [#654](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/654) | NVIDIA's own float min/max in shaders, title copies from half a MiB searched on the card, fewer lock waits on the CPU, an AVX2/ThinLTO build |
 | 8 GB settings | this repository, `scripts/play-8gb.ps1` | More of the card's memory for textures, DLSS's default model, faster texture catch-up and the magenta-decal fix from the community (see below) |
 
 Every author's commits are kept in the history. The full upstream README, with how everything underneath works,
@@ -30,6 +33,10 @@ Ryzen 7 9700X, 32 GB RAM, Windows 11, NVIDIA driver 610.88. Series S profile wit
 | Frames rendered | about 15-17 a second (median), up to 28 |
 | Frames shown with FSR 3 frame generation | about twice that, 30-34 |
 | Crashes or device losses | none in sessions of up to 25 minutes |
+
+Series X with DLSS Performance (`-SeriesX -Dlss performance -NoPortConstants -WavePairs -KeepRam 14 -TextureWaitsOnly -BestFit`),
+same place: about 12.6 frames rendered a second before the CPU and VRAM changes, 12.5-14.2 after, with the slowest tenth of
+frames up from about 3 to 11. Series S with the same options: about 15 a second.
 
 What the 8 GB settings changed, each measured on the same card:
 
@@ -79,6 +86,14 @@ Add them after `PLAY-8GB.cmd`, or pass them to `scripts\play-8gb.ps1 -Exe <path>
 | Option | What it does |
 |---|---|
 | `-SeriesX` | Series X profile at 2560x1440 with DLSS Quality: sharper, slower, more VRAM (better on 12 GB cards) |
+| `-Dlss <mode>` | `quality` (default), `balanced`, `performance` or `dlaa`. With `-SeriesX`, `performance` draws the scene at 1280x720 with the Series X's picture settings, upscaled to 1440p |
+| `-NoPortConstants` | The title's constants heap copied to the card instead of read over PCIe: faster when the card is the limit (Series X) |
+| `-WavePairs` | The paired wave64 shader form: every compute program translates |
+| `-KeepRam <GB>` | Keeps that many GB of the game in RAM so Windows does not page it out (14 on a 32 GB PC) |
+| `-TextureWaitsOnly` | Waits for memory to become resident only for textures, not plain buffers |
+| `-BestFit` | Places textures in the smallest free range that fits, to keep the card's memory less fragmented |
+| `-RtSkin` | Runs the ray-tracing skinning passes, left out while nothing reads them |
+| `-GpuTiming` / `-Capture <dir>` | Measuring runs with the diagnostics build: the card's time by command, or F9 frame captures |
 | `-NoFrameGen` | No frame generation |
 | `-NoWaterLight` | Leaves out the water's tiled light: darker, bluer water, about 15 ms a frame less at sea |
 | `-PresetK` | DLSS 4 transformer model: sharper, but more textures go missing on 8 GB |
@@ -98,7 +113,7 @@ Add them after `PLAY-8GB.cmd`, or pass them to `scripts\play-8gb.ps1 -Exe <path>
 Built on the work of many people: [Marvisak/VIctory](https://github.com/Marvisak/VIctory) and its forks,
 [readmet3xt-lab/foxhound](https://github.com/readmet3xt-lab/foxhound),
 [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) and its contributors,
-[mazenelnahal11/betterVIctory-Nvidia](https://github.com/mazenelnahal11/betterVIctory-Nvidia), and PsyloZ (PR #428).
+[mazenelnahal11/betterVIctory-Nvidia](https://github.com/mazenelnahal11/betterVIctory-Nvidia), PsyloZ (PR #428), Remorc-e (PR #541) and the authors of the trustno1 PRs listed above.
 The full list is in [docs/README-trustno1.md](docs/README-trustno1.md#credits).
 
 GPL-3.0-or-later, as upstream: [LICENSE](LICENSE).
