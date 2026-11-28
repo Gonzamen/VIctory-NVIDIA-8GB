@@ -28,6 +28,8 @@
 #                  Windows does not trim it to the page file on a 32 GB PC
 #   -TextureWaitsOnly  waits for memory to become resident only for textures, not plain buffers
 #                  (VICTORY_WAIT_RESIDENT=textures, trustno1 PR #654)
+#   -BestFit       textures placed in the smallest free range that fits (VICTORY_POOL_BEST_FIT=1, trustno1 PR #543),
+#                  keeping larger free ranges for later textures on a full card
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -48,6 +50,7 @@ param(
     [switch]$WavePairs,
     [ValidateRange(1, 28)][int]$KeepRam,
     [switch]$TextureWaitsOnly,
+    [switch]$BestFit,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -83,6 +86,7 @@ if ($NoPortConstants) {
 
 if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
 if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
+if ($BestFit) { $more.VICTORY_POOL_BEST_FIT = '1' }
 if ($TextureWaitsOnly) { $more.VICTORY_WAIT_RESIDENT = 'textures' }
 
 $launch = @{ Exe = $Exe; More = $more }
