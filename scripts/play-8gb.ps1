@@ -21,6 +21,13 @@
 #                  (VICTORY_PORT_CONSTANTS=0)
 #   -RtSkin        runs the title's skinning passes for the ray-tracing structures (CSComputeSkinning*), which are
 #                  left out while the structure builder is off since nothing reads what they write
+#   -WavePairs     the title's wave64 compute programs in the paired form (trustno1 PR #348, VICTORY_WAVE_PAIRS=1):
+#                  each host thread runs two of the console's lanes. Translates the particle, triangle clip and
+#                  underwater volumetric programs whose draws were dropped otherwise
+#   -KeepRam <GB>  that many GB of the game's memory kept in RAM (VICTORY_KEEP_RAM_GB, trustno1 PR #568), so
+#                  Windows does not trim it to the page file on a 32 GB PC
+#   -TextureWaitsOnly  waits for memory to become resident only for textures, not plain buffers
+#                  (VICTORY_WAIT_RESIDENT=textures, trustno1 PR #654)
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -38,6 +45,9 @@ param(
     [switch]$Preload,
     [switch]$RtSkin,
     [switch]$NoPortConstants,
+    [switch]$WavePairs,
+    [ValidateRange(1, 28)][int]$KeepRam,
+    [switch]$TextureWaitsOnly,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -70,6 +80,10 @@ if ($NoPortConstants) {
     # (TaynanGT/Vice-Tay#115, RTX 3080 Ti: card time 55 -> 29 ms a frame, tree culling 4.5 -> 0.6 ms).
     $more.VICTORY_PORT_CONSTANTS = '0'
 }
+
+if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
+if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
+if ($TextureWaitsOnly) { $more.VICTORY_WAIT_RESIDENT = 'textures' }
 
 $launch = @{ Exe = $Exe; More = $more }
 if (-not $SeriesX) { $launch.SeriesS = $true }
