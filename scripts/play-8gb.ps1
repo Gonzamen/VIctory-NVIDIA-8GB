@@ -17,6 +17,8 @@
 #                  (measured by its author on an RTX 40 only)
 #   -FactoryVram   the upstream VRAM reserves (3 GB kept for render targets, textures up to 80 % of the budget)
 #   -Preload       every shader translated and the loading pipelines made before the game starts (after an update)
+#   -NoPortConstants  the title's constants heap copied to the card's memory instead of read in place over PCIe
+#                  (VICTORY_PORT_CONSTANTS=0)
 #   -RtSkin        runs the title's skinning passes for the ray-tracing structures (CSComputeSkinning*), which are
 #                  left out while the structure builder is off since nothing reads what they write
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
@@ -35,6 +37,7 @@ param(
     [switch]$FactoryVram,
     [switch]$Preload,
     [switch]$RtSkin,
+    [switch]$NoPortConstants,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -62,6 +65,11 @@ if (-not $FactoryVram) {
 if (-not $PresetK) { $more.VICTORY_DLSS_PRESET = 'default' }
 if ($NoWaterLight) { $more.VICTORY_WATER_LIGHT = '0' }
 if ($RtSkin) { $more.VICTORY_RT_SKIN = '1' }
+if ($NoPortConstants) {
+    # The title's constants heap as a copy in the card's memory instead of read in place from the PC's memory
+    # (TaynanGT/Vice-Tay#115, RTX 3080 Ti: card time 55 -> 29 ms a frame, tree culling 4.5 -> 0.6 ms).
+    $more.VICTORY_PORT_CONSTANTS = '0'
+}
 
 $launch = @{ Exe = $Exe; More = $more }
 if (-not $SeriesX) { $launch.SeriesS = $true }
