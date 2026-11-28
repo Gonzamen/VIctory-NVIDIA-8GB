@@ -15,6 +15,11 @@
 #   -Preload       every shader translated and the loading pipelines made before the game starts (after an update)
 #   -RtSkin        runs the title's skinning passes for the ray-tracing structures (CSComputeSkinning*), which are
 #                  left out while the structure builder is off since nothing reads what they write
+#   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
+#                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
+#                  than a normal run; for finding where the card's time goes, not for playing
+#   -Capture <dir> the diagnostics build with frame capture: F9 saves the next whole frame and every target it drew
+#                  into <dir> (slower while saving; the pictures show the title, so keep them local)
 param(
     [Parameter(Mandatory)][string]$Exe,
     [switch]$SeriesX,
@@ -24,7 +29,9 @@ param(
     [ValidateRange(3, 6)][int]$Mfg,
     [switch]$FactoryVram,
     [switch]$Preload,
-    [switch]$RtSkin
+    [switch]$RtSkin,
+    [switch]$GpuTiming,
+    [string]$Capture
 )
 
 if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
@@ -60,6 +67,17 @@ if ($Mfg) {
     $launch.FrameGen = $true
 }
 if ($Preload) { $launch.Preload = $true }
+if ($Capture) {
+    New-Item -ItemType Directory -Force -Path $Capture | Out-Null
+    $launch.Build = 'diag'
+    $more.VICTORY_CAPTURE = $Capture
+    $more.VICTORY_DUMP_TARGETS = '1'
+}
+if ($GpuTiming) {
+    $launch.Build = 'diag'
+    $more.VICTORY_GPU_TIMING = '1'
+    $more.VICTORY_D3D12_DRED = '1'
+}
 
 & (Join-Path $PSScriptRoot 'play-foxhound.ps1') @launch
 exit $LASTEXITCODE
