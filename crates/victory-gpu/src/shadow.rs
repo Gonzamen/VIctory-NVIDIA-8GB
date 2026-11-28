@@ -5355,7 +5355,7 @@ impl Shadow {
             return false;
         };
         let mut copied = self.copied.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(at) = copied.get_mut(page) else {
+        let Some(at) = copied.0.get_mut(page) else {
             return false;
         };
         let held = *at != 0 && *at >= before;
