@@ -5,6 +5,10 @@
 #   .\scripts\play-8gb.ps1 -Exe 'D:\MyDump\game_scarlett_master.exe'
 #
 #   -SeriesX       the Series X profile at 2560x1440 with DLSS Quality (sharper, slower, more VRAM)
+#   -Dlss <mode>   DLSS mode: quality (default), balanced, performance or dlaa. With -SeriesX, performance draws the
+#                  scene at 1280x720 (as Series S does) with the Series X's own picture settings, upscaled to 1440p.
+#                  (A 1080p display reported to the title, VICTORY_DISPLAY_MODE, is ignored by it: it still outputs
+#                  4K, measured at 7 fps on the RTX 3070.)
 #   -NoFrameGen    no frame generation
 #   -PresetK       DLSS 4's transformer model: sharper, but on 8 GB it took enough of the card's memory that textures
 #                  were refused about 4.5 times as often
@@ -23,6 +27,7 @@
 param(
     [Parameter(Mandatory)][string]$Exe,
     [switch]$SeriesX,
+    [ValidateSet('quality', 'balanced', 'performance', 'dlaa')][string]$Dlss,
     [switch]$NoFrameGen,
     [switch]$PresetK,
     [switch]$NoWaterLight,
@@ -60,6 +65,7 @@ if ($RtSkin) { $more.VICTORY_RT_SKIN = '1' }
 
 $launch = @{ Exe = $Exe; More = $more }
 if (-not $SeriesX) { $launch.SeriesS = $true }
+if ($Dlss) { $launch.Dlss = $Dlss }
 if ($Mfg) {
     $launch.FrameGen = $true
     $launch.FrameGenX = $Mfg
