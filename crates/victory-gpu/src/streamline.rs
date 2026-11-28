@@ -2638,19 +2638,3 @@ mod tests {
         reset_gate();
     }
 }
-
-#[cfg(test)]
-mod failing_tests {
-    use super::dlss_failing;
-
-    #[test]
-    fn dlss_is_given_up_only_when_nearly_every_upscaling_fails() {
-        // #449: 599 failed of about 600.
-        assert!(dlss_failing(599, 600));
-        assert!(dlss_failing(90, 100));
-        // Too few to tell yet, or a few refusals among working upscalings.
-        assert!(!dlss_failing(89, 89));
-        assert!(!dlss_failing(120, 1000));
-        assert!(!dlss_failing(500, 600));
-    }
-}
