@@ -9663,6 +9663,10 @@ impl Meter {
         let dropped = crate::draw::take_dropped() as f64 / frames;
         let indirect = crate::list::take_indirect() as f64 / frames;
         let left_out = crate::pipeline::take_left_out() as f64 / frames;
+        let rt_skin = crate::pipeline::take_rt_skin_skipped() as f64 / frames;
+        if rt_skin > 0.0 {
+            tracing::info!("ray-tracing skinning dispatches left out per frame (VICTORY_RT_SKIN=1 runs them): {rt_skin:.1}");
+        }
         let mesh_largest = MESH_GROUPS[0].swap(0, Ordering::Relaxed);
         let mesh_groups = MESH_GROUPS[1].swap(0, Ordering::Relaxed) as f64 / frames;
         let refused = BUDGET_NOTES[0].swap(0, Ordering::Relaxed) as f64 / frames;

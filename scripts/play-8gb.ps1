@@ -13,6 +13,8 @@
 #                  (measured by its author on an RTX 40 only)
 #   -FactoryVram   the upstream VRAM reserves (3 GB kept for render targets, textures up to 80 % of the budget)
 #   -Preload       every shader translated and the loading pipelines made before the game starts (after an update)
+#   -RtSkin        runs the title's skinning passes for the ray-tracing structures (CSComputeSkinning*), which are
+#                  left out while the structure builder is off since nothing reads what they write
 param(
     [Parameter(Mandatory)][string]$Exe,
     [switch]$SeriesX,
@@ -21,7 +23,8 @@ param(
     [switch]$NoWaterLight,
     [ValidateRange(3, 6)][int]$Mfg,
     [switch]$FactoryVram,
-    [switch]$Preload
+    [switch]$Preload,
+    [switch]$RtSkin
 )
 
 if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) {
@@ -46,6 +49,7 @@ if (-not $FactoryVram) {
 }
 if (-not $PresetK) { $more.VICTORY_DLSS_PRESET = 'default' }
 if ($NoWaterLight) { $more.VICTORY_WATER_LIGHT = '0' }
+if ($RtSkin) { $more.VICTORY_RT_SKIN = '1' }
 
 $launch = @{ Exe = $Exe; More = $more }
 if (-not $SeriesX) { $launch.SeriesS = $true }
