@@ -2696,6 +2696,7 @@ mod tests {
         assert!(take_movie_plane(until));
         assert!(!take_movie_plane(until + 1));
         reset_gate();
+    }
 }
 
 #[cfg(test)]
