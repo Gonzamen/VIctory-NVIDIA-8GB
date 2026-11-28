@@ -139,6 +139,15 @@ static UNRIPE: AtomicU64 = AtomicU64::new(0);
 /// their bytes in all.
 struct Ranges(BTreeMap<u64, u64>, u64);
 
+#[cfg(test)]
+impl Ranges {
+    /// Free ranges with their total, for tests that set a block's free list.
+    fn of(ranges: BTreeMap<u64, u64>) -> Self {
+        let total = ranges.values().sum();
+        Self(ranges, total)
+    }
+}
+
 impl Ranges {
     fn new(size: u64) -> Ranges {
         Ranges(BTreeMap::from([(0, size)]), size)
@@ -1113,8 +1122,8 @@ mod tests {
         let mut pool = Pool::new(2);
         pool.add(1u32, 0);
         pool.add(2u32, 0);
-        pool.blocks[0].as_mut().unwrap().free = Ranges(BTreeMap::from([(0, 8192)]));
-        pool.blocks[1].as_mut().unwrap().free = Ranges(BTreeMap::from([(4096, 4096)]));
+        pool.blocks[0].as_mut().unwrap().free = Ranges::of(BTreeMap::from([(0, 8192)]));
+        pool.blocks[1].as_mut().unwrap().free = Ranges::of(BTreeMap::from([(4096, 4096)]));
         assert_eq!(pool.best_fit_ripe(4096, 4096, Ripe::ALL), Some((1, 4096)));
         assert_eq!(pool.blocks[0].as_ref().unwrap().free.0.get(&0), Some(&8192));
         assert!(pool.blocks[1].as_ref().unwrap().free.0.is_empty());
@@ -1125,7 +1134,7 @@ mod tests {
         let mut pool = Pool::new(2);
         pool.add(1u32, 0);
         let block = pool.blocks[0].as_mut().unwrap();
-        block.free = Ranges(BTreeMap::from([(4097, 8192), (32768, 16384)]));
+        block.free = Ranges::of(BTreeMap::from([(4097, 8192), (32768, 16384)]));
         assert_eq!(pool.best_fit_ripe(4096, 4096, Ripe::ALL), Some((0, 8192)));
         let free = &pool.blocks[0].as_ref().unwrap().free.0;
         assert_eq!(
@@ -1139,8 +1148,8 @@ mod tests {
         let mut pool = Pool::new(2);
         pool.add(1u32, 0);
         pool.add(2u32, 9);
-        pool.blocks[0].as_mut().unwrap().free = Ranges(BTreeMap::from([(0, 8192)]));
-        pool.blocks[1].as_mut().unwrap().free = Ranges(BTreeMap::from([(0, 4096)]));
+        pool.blocks[0].as_mut().unwrap().free = Ranges::of(BTreeMap::from([(0, 8192)]));
+        pool.blocks[1].as_mut().unwrap().free = Ranges::of(BTreeMap::from([(0, 4096)]));
         let ripe = Ripe {
             started: 10,
             finished: 5,
