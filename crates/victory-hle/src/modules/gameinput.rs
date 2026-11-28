@@ -69,6 +69,10 @@ const RIGHT_SHOULDER: u32 = 0x800;
 const LEFT_STICK: u32 = 0x1000;
 const RIGHT_STICK: u32 = 0x2000;
 
+#[cfg(windows)]
+#[path = "mnk.rs"]
+pub(super) mod mnk;
+
 /// Devices: host pad slots, the keyboard's stand-in pad, the keyboard.
 const PADS: usize = 4;
 const FALLBACK: usize = PADS;
@@ -80,32 +84,65 @@ const DEVICES: usize = PADS + 3;
 const HISTORY: usize = 256;
 const POLL: Duration = Duration::from_millis(4);
 
-/// The keyboard's stand-in gamepad (virtual key, button); native GTA VI PC layout.
-/// Sticks: W/A/S/D left, I/J/K/L right (plus mouse); triggers Z/C (plus RMB/LMB).
-/// Map = M (View), Jump = Space (A), Sprint = Shift (L3/Left Stick), Enter Car = F (Y),
-/// Reload = R (X), Crouch/Back = Ctrl/Backspace (B), Weapon Wheel = Tab (LB),
-/// Cover = Q (RB), Interact = E (D-Pad Right).
-const FALLBACK_BUTTONS: [(u8, u32); 19] = [
-    (0x1B, MENU),           // Esc: Pause Menu
-    (b'M', VIEW),           // M: Map
-    (0x0D, A),              // Enter: Confirm (menus)
-    (0x20, A),              // Space: Jump / Vault / Handbrake
-    (0xA0, LEFT_STICK),     // Left Shift: Sprint (with W)
-    (0xA1, LEFT_STICK),     // Right Shift: Sprint
-    (0x08, B),              // Backspace: Back (menus)
-    (0xA2, B),              // Left Ctrl: Crouch / Dodge / Melee
-    (b'R', X),              // R: Reload / Action
-    (b'F', Y),              // F: Enter / Exit Vehicle
-    (0x26, UP),             // Up Arrow: Phone
-    (0x28, DOWN),           // Down Arrow: Minimap / Character Wheel
-    (0x25, LEFT),           // Left Arrow: D-Pad Left
-    (0x27, RIGHT),          // Right Arrow: D-Pad Right
-    (b'E', RIGHT),          // E: Interact / Context / Headlights
-    (b'G', LEFT),           // G: Throw / Secondary
-    (0x09, LEFT_SHOULDER),  // Tab: Weapon Wheel
-    (b'Q', RIGHT_SHOULDER), // Q: Take Cover
-    (b'H', RIGHT_STICK),    // H: Look Behind
+/// The keyboard's stand-in gamepad (key, button); README lists it.
+/// Sticks: W/A/S/D left, I/J/K/L right; triggers Z and C. The letters are
+/// where a US keyboard has them ([`pad_key`]): the same keys under the
+/// fingers on every layout (Z/Q/S/D on AZERTY).
+const FALLBACK_BUTTONS: [(u8, u32); 14] = [
+    (0x1B, MENU), // Esc
+    (0x09, VIEW), // Tab
+    (0x0D, A),    // Enter
+    (0x08, B),    // Backspace
+    (b'X', X),
+    (b'Y', Y),
+    (0x26, UP), // arrows
+    (0x28, DOWN),
+    (0x25, LEFT),
+    (0x27, RIGHT),
+    (b'Q', LEFT_SHOULDER),
+    (b'E', RIGHT_SHOULDER),
+    (b'F', LEFT_STICK),
+    (b'H', RIGHT_STICK),
 ];
+
+/// Where the stand-in pad's letters are on the keyboard: scan code (set 1)
+/// and the letter a US layout prints there.
+const LETTER_POSITIONS: [(u32, u8); 16] = [
+    (0x10, b'Q'),
+    (0x11, b'W'),
+    (0x12, b'E'),
+    (0x15, b'Y'),
+    (0x17, b'I'),
+    (0x1E, b'A'),
+    (0x1F, b'S'),
+    (0x20, b'D'),
+    (0x21, b'F'),
+    (0x23, b'H'),
+    (0x24, b'J'),
+    (0x25, b'K'),
+    (0x26, b'L'),
+    (0x2C, b'Z'),
+    (0x2D, b'X'),
+    (0x2E, b'C'),
+];
+
+/// The scan code of the stand-in pad's letter `vk` on a US layout.
+fn letter_position(vk: u8) -> Option<u32> {
+    LETTER_POSITIONS.iter().find(|(_, letter)| *letter == vk).map(|&(scan, _)| scan)
+}
+
+/// Which of the stand-in pad's keys `key` is. A letter key counts by where
+/// it is, not by what the layout prints on it: with the virtual key, an
+/// AZERTY keyboard had forward on the key marked W, in the bottom row. Other
+/// keys (Esc, Enter, the arrows) are the same key on every layout. 0: a
+/// letter key in none of the pad's places.
+fn pad_key(key: &KeyState) -> u8 {
+    match LETTER_POSITIONS.iter().find(|(scan, _)| *scan == key.scan_code) {
+        Some(&(_, letter)) => letter,
+        None if key.virtual_key.is_ascii_uppercase() => 0,
+        None => key.virtual_key,
+    }
+}
 
 /// A gamepad reading: triggers 0 to 1, sticks -1 to 1 (up positive).
 #[repr(C)]
@@ -225,8 +262,12 @@ trait Source: Send {
 }
 
 fn fallback(keys: &[KeyState]) -> PadState {
+    #[cfg(windows)]
+    if let Some(state) = mnk::sample() {
+        return state;
+    }
     let on = |vk: u8| {
-        if keys.iter().any(|k| k.virtual_key == vk) {
+        if keys.iter().any(|k| pad_key(k) == vk) {
             1.0
         } else {
             0.0
@@ -1315,6 +1356,9 @@ mod host {
 
     impl Host {
         fn xinput(&mut self, slot: usize) -> Option<PadState> {
+            if super::mnk::enabled() {
+                return None;
+            }
             if self.empty_until[slot].is_some_and(|until| Instant::now() < until) {
                 return None;
             }
@@ -1391,6 +1435,7 @@ mod host {
                 return Vec::new();
             }
             let mut down = scripted();
+            let scripted_keys = down.len();
             if focused() {
                 // Left/right modifier keys only, as devices report them; no
                 // mouse buttons (below 0x08).
@@ -1402,9 +1447,14 @@ mod host {
                 down.extend(held);
             }
             down.into_iter()
-                .map(|vk| KeyState {
-                    // SAFETY: plain query.
-                    scan_code: unsafe { MapVirtualKeyW(u32::from(vk), MAPVK_VK_TO_VSC_EX) },
+                .enumerate()
+                .map(|(i, vk)| KeyState {
+                    // A scripted letter is the stand-in pad's key of that
+                    // name, where a US layout has it (`pad_key`).
+                    scan_code: Some(vk).filter(|_| i < scripted_keys).and_then(super::letter_position).unwrap_or_else(|| {
+                        // SAFETY: plain query.
+                        unsafe { MapVirtualKeyW(u32::from(vk), MAPVK_VK_TO_VSC_EX) }
+                    }),
                     virtual_key: vk,
                     // shortcut: no characters (code point 0);
                     // the title reads scan codes and virtual keys only.
@@ -1649,7 +1699,7 @@ mod tests {
 
     fn key(virtual_key: u8) -> KeyState {
         KeyState {
-            scan_code: u32::from(virtual_key) + 0x100,
+            scan_code: letter_position(virtual_key).unwrap_or(u32::from(virtual_key) + 0x100),
             virtual_key,
             ..Default::default()
         }
@@ -1902,36 +1952,20 @@ mod tests {
     }
 
     #[test]
-    fn gta_pc_controls_map_to_expected_gamepad_actions() {
-        // W + Left Shift = Sprint (left stick up + L3/LEFT_STICK)
-        let sprint = fallback(&[key(b'W'), key(0xA0)]);
-        assert_eq!(sprint.left_y, 1.0);
-        assert_ne!(sprint.buttons & LEFT_STICK, 0);
-        assert_eq!(sprint.buttons & A, 0);
-        // Space = Jump (A), F = Enter Car (Y), R = Reload (X), M = Map (VIEW), LCtrl = Crouch (B)
-        assert_ne!(fallback(&[key(0x20)]).buttons & A, 0);
-        assert_ne!(fallback(&[key(b'F')]).buttons & Y, 0);
-        assert_ne!(fallback(&[key(b'R')]).buttons & X, 0);
-        assert_ne!(fallback(&[key(b'M')]).buttons & VIEW, 0);
-        assert_ne!(fallback(&[key(0xA2)]).buttons & B, 0);
-        // Tab = Weapon Wheel (LB), Q = Cover (RB), E = Interact (Right)
-        assert_ne!(fallback(&[key(0x09)]).buttons & LEFT_SHOULDER, 0);
-        assert_ne!(fallback(&[key(b'Q')]).buttons & RIGHT_SHOULDER, 0);
-        assert_ne!(fallback(&[key(b'E')]).buttons & RIGHT, 0);
-    }
-
-    #[test]
-    fn mouse_motion_and_clicks_drive_gamepad_camera_and_triggers() {
-        let mut smooth = (0.0, 0.0);
-        // Move right (+20) and up (-10), holding LMB (shoot/RT) and RMB (aim/LT)
-        let pad = mouse_to_pad(&mut smooth, (20, -10), 0b011, 0.032, false);
-        assert!(pad.right_x > 0.5 && pad.right_y > 0.25);
-        assert_eq!(pad.right_trigger, 1.0);
-        assert_eq!(pad.left_trigger, 1.0);
-        // Opening F1 menu zeroes camera and triggers immediately
-        let paused = mouse_to_pad(&mut smooth, (50, 50), 0b111, 0.032, true);
-        assert_eq!(paused, PadState::default());
-        assert_eq!(smooth, (0.0, 0.0));
+    fn the_stand_in_pad_reads_letters_by_their_place() {
+        // An AZERTY keyboard: the key above S is marked Z, the one left of S is Q.
+        let at = |scan_code, virtual_key| KeyState { scan_code, virtual_key, ..Default::default() };
+        let pad = fallback(&[at(0x11, b'Z'), at(0x1E, b'Q')]);
+        assert_eq!((pad.left_x, pad.left_y, pad.left_trigger), (-1.0, 1.0, 0.0));
+        // Its key marked W is in the bottom row, where the left trigger is; the one marked A is
+        // the left shoulder's.
+        let pad = fallback(&[at(0x2C, b'W'), at(0x10, b'A')]);
+        assert_eq!((pad.left_x, pad.left_y, pad.left_trigger), (0.0, 0.0, 1.0));
+        assert_eq!(pad.buttons, LEFT_SHOULDER);
+        // A letter in none of the pad's places presses nothing (Dvorak's S, right of L).
+        assert_eq!(fallback(&[at(0x27, b'S')]), PadState::default());
+        // Keys that are no letters are the same on every layout.
+        assert_eq!(fallback(&[at(0x1C, 0x0D)]).buttons, A);
     }
 
     #[test]
