@@ -19,6 +19,7 @@ with community changes merged on top and settings measured on an **RTX 3070 8 GB
 | Paired wave64 shaders | [trustno1 PR #348](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/348), merged by hand | With `-WavePairs`, the title's wave64 compute programs that did not translate before (particles on models, triangle clip, underwater volumetrics) do, and their draws are no longer dropped |
 | CPU and VRAM performance | trustno1 PRs [#635](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/635), [#641](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/641), [#516](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/516), [#614](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/614), [#537](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/537) (without `panic = "abort"`), [#542](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/542), and the opt-in [#543](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/543), [#568](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/568), [#654](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/654) | NVIDIA's own float min/max in shaders, title copies from half a MiB searched on the card, fewer lock waits on the CPU, an AVX2/ThinLTO build |
 | Picture fixes | trustno1 PRs [#534](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/534), [#656](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/656), [#686](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/686) | No black specks or black sun glints from NaNs, heap samplers keep the console's point mips when anisotropic, the ocean's height map is read back again after its memory is reused |
+| Fewer black objects on 8 GB | [trustno1 PR #669](https://github.com/trustno1-coder/VIctory-NVIDIA/pull/669) by Mit1123 | Textures never seen before are admitted just over the room line by their real size instead of a flat 64 MiB reserve, so faces and objects stop drawing black on a full card (about 8,750 admitted in a 6-minute Series X run, same frame rate); Bink movie and FSR 3 handling in cutscenes |
 | 8 GB settings | this repository, `scripts/play-8gb.ps1` | More of the card's memory for textures, DLSS's default model, faster texture catch-up and the magenta-decal fix from the community (see below) |
 
 Every author's commits are kept in the history. The full upstream README, with how everything underneath works,
@@ -109,7 +110,7 @@ Add them after `PLAY-8GB.cmd`, or pass them to `scripts\play-8gb.ps1 -Exe <path>
 
 - **No real ray tracing on NVIDIA yet.** Light that bounces indoors and reflections are estimated, so some rooms
   are flatter or darker than on the console.
-- On 8 GB, some textures still arrive late or stay soft in busy places.
+- On 8 GB, some textures still arrive late or stay soft in busy places, more so with `-SeriesX`.
 - New areas stutter the first time while their pipelines are made.
 
 ## Credits and license
