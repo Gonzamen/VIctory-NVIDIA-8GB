@@ -4468,7 +4468,9 @@ impl<'a> Lower<'a> {
 
     /// Holds a pixel float colour output to `[-65024, 65024]` (`VICTORY_HDR_CLAMP`).
     /// Prevents >65504 values from becoming `+Inf` in 16-bit float host targets
-    /// (which the title's tonemap turns into black blobs/glitter).
+    /// (which the title's tonemap turns into black blobs/glitter). A NaN becomes 0,
+    /// not the largest value: at 65024 it lit up as floating white dots in dark
+    /// interiors once bloom spread it (RTX 3070, the first house, 2026-11-28).
     fn clamp_hdr(&mut self, f: V) -> V {
         if !hdr_clamp() {
             return f;
@@ -4479,7 +4481,8 @@ impl<'a> Lower<'a> {
         let lo = self.binary(35, f, min); // FMax
         let hi = self.binary(36, lo, max); // FMin
         let nan = self.is_nan_f32(f);
-        self.s.m.select(c, nan, max, hi)
+        let zero = self.s.m.f32(0);
+        self.s.m.select(c, nan, zero, hi)
     }
 
     /// Whether an f32 value is NaN, tested in integer arithmetic so host
