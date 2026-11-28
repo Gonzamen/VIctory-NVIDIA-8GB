@@ -32,6 +32,9 @@
 #                  keeping larger free ranges for later textures on a full card
 #   -NvidiaFloat   NVIDIA's own FMax and FMin for the console's float max, min and med3 (trustno1 PR #635). Off by
 #                  default here (VICTORY_NVIDIA_FLOAT=0): with it, more vehicles and trees came out green on the RTX 3070
+#   -MemoryStack   texture slots no longer in use given back, old command allocators taken anew and small buffers
+#                  packed together (VICTORY_SLOT_EVICT, VICTORY_ALLOCATOR_TRIM, VICTORY_BUDGET_PACK; on by default
+#                  upstream since v2026.11.28.01), for less RAM and VRAM
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -54,6 +57,7 @@ param(
     [switch]$TextureWaitsOnly,
     [switch]$BestFit,
     [switch]$NvidiaFloat,
+    [switch]$MemoryStack,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -90,6 +94,11 @@ if ($NoPortConstants) {
 if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
 if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
 if (-not $NvidiaFloat) { $more.VICTORY_NVIDIA_FLOAT = '0' }
+if ($MemoryStack) {
+    $more.VICTORY_SLOT_EVICT = '1'
+    $more.VICTORY_ALLOCATOR_TRIM = '1'
+    $more.VICTORY_BUDGET_PACK = '1'
+}
 if ($BestFit) { $more.VICTORY_POOL_BEST_FIT = '1' }
 if ($TextureWaitsOnly) { $more.VICTORY_WAIT_RESIDENT = 'textures' }
 
