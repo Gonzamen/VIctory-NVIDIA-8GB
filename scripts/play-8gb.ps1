@@ -35,6 +35,8 @@
 #   -NoMemoryStack the memory stack off (VICTORY_SLOT_EVICT, VICTORY_ALLOCATOR_TRIM, VICTORY_BUDGET_PACK = 0): on by
 #                  default upstream since v2026.11.28.01, it gives unused texture slots back, takes old command
 #                  allocators anew and packs small buffers together
+#   -RayTracing    the title's own ray tracing (VICTORY_BVH_BUILDER=1, on by default in fxceless/victory-fork): light,
+#                  shadows and reflections traced as on the console instead of estimated; much slower
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -58,6 +60,7 @@ param(
     [switch]$BestFit,
     [switch]$NvidiaFloat,
     [switch]$NoMemoryStack,
+    [switch]$RayTracing,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -94,6 +97,7 @@ if ($NoPortConstants) {
 if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
 if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
 if (-not $NvidiaFloat) { $more.VICTORY_NVIDIA_FLOAT = '0' }
+if ($RayTracing) { $more.VICTORY_BVH_BUILDER = '1' }
 if ($NoMemoryStack) {
     $more.VICTORY_SLOT_EVICT = '0'
     $more.VICTORY_ALLOCATOR_TRIM = '0'
