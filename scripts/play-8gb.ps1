@@ -30,6 +30,8 @@
 #                  (VICTORY_WAIT_RESIDENT=textures, trustno1 PR #654)
 #   -BestFit       textures placed in the smallest free range that fits (VICTORY_POOL_BEST_FIT=1, trustno1 PR #543),
 #                  keeping larger free ranges for later textures on a full card
+#   -NvidiaFloat   NVIDIA's own FMax and FMin for the console's float max, min and med3 (trustno1 PR #635). Off by
+#                  default here (VICTORY_NVIDIA_FLOAT=0): with it, more vehicles and trees came out green on the RTX 3070
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -51,6 +53,7 @@ param(
     [ValidateRange(1, 28)][int]$KeepRam,
     [switch]$TextureWaitsOnly,
     [switch]$BestFit,
+    [switch]$NvidiaFloat,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -86,6 +89,7 @@ if ($NoPortConstants) {
 
 if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
 if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
+if (-not $NvidiaFloat) { $more.VICTORY_NVIDIA_FLOAT = '0' }
 if ($BestFit) { $more.VICTORY_POOL_BEST_FIT = '1' }
 if ($TextureWaitsOnly) { $more.VICTORY_WAIT_RESIDENT = 'textures' }
 

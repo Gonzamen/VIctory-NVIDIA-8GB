@@ -36,7 +36,10 @@ Ryzen 7 9700X, 32 GB RAM, Windows 11, NVIDIA driver 610.88. Series S profile wit
 
 Series X with DLSS Performance (`-SeriesX -Dlss performance -NoPortConstants -WavePairs -KeepRam 14 -TextureWaitsOnly -BestFit`),
 same place: about 12.6 frames rendered a second before the CPU and VRAM changes, 12.5-14.2 after, with the slowest tenth of
-frames up from about 3 to 11. Series S with the same options: about 15 a second.
+frames up from about 3 to 11. Series S with the same options and -NvidiaFloat off: about 19 a second over 8.6 minutes.
+
+Some vehicles and trees still come out bright green now and then: a known upstream problem with no fix yet
+([trustno1 #218](https://github.com/trustno1-coder/VIctory-NVIDIA/issues/218)).
 
 What the 8 GB settings changed, each measured on the same card:
 
