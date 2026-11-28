@@ -37,6 +37,8 @@
 #                  allocators anew and packs small buffers together
 #   -RayTracing    the title's own ray tracing (VICTORY_BVH_BUILDER=1, on by default in fxceless/victory-fork): light,
 #                  shadows and reflections traced as on the console instead of estimated; much slower
+#   -Lazy          what shaders write to memory the CPU never touches stays on the card instead of being copied
+#                  back every frame (VICTORY_LAZY_LAND=1, VICTORY_LAZY_FETCH=1, trustno1 PRs #1038 and #1184)
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -61,6 +63,7 @@ param(
     [switch]$NvidiaFloat,
     [switch]$NoMemoryStack,
     [switch]$RayTracing,
+    [switch]$Lazy,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -97,6 +100,10 @@ if ($NoPortConstants) {
 if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
 if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
 if (-not $NvidiaFloat) { $more.VICTORY_NVIDIA_FLOAT = '0' }
+if ($Lazy) {
+    $more.VICTORY_LAZY_LAND = '1'
+    $more.VICTORY_LAZY_FETCH = '1'
+}
 if ($RayTracing) { $more.VICTORY_BVH_BUILDER = '1' }
 if ($NoMemoryStack) {
     $more.VICTORY_SLOT_EVICT = '0'
