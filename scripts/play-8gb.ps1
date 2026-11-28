@@ -30,9 +30,6 @@
 #                  (VICTORY_WAIT_RESIDENT=textures, trustno1 PR #654)
 #   -BestFit       textures placed in the smallest free range that fits (VICTORY_POOL_BEST_FIT=1, trustno1 PR #543),
 #                  keeping larger free ranges for later textures on a full card
-#   -SkipLevels <0-4>  the largest levels of big block-compressed textures (2048 texels or more) left out of their
-#                  copies on the card (VICTORY_TEXTURE_SKIP_LEVELS, trustno1 PR #196): each level a quarter of the
-#                  memory, for textures refused on a full 8 GB card. 1 is a little softer up close
 #   -GpuTiming     a measuring run: the diagnostics build (cargo build --profile diag -p victory --features
 #                  diagnostics) with every list timed on its own and the card's time logged by command. Much slower
 #                  than a normal run; for finding where the card's time goes, not for playing
@@ -54,7 +51,6 @@ param(
     [ValidateRange(1, 28)][int]$KeepRam,
     [switch]$TextureWaitsOnly,
     [switch]$BestFit,
-    [ValidateRange(0, 4)][int]$SkipLevels,
     [switch]$GpuTiming,
     [string]$Capture
 )
@@ -90,10 +86,6 @@ if ($NoPortConstants) {
 
 if ($WavePairs) { $more.VICTORY_WAVE_PAIRS = '1' }
 if ($KeepRam) { $more.VICTORY_KEEP_RAM_GB = [string]$KeepRam }
-if ($SkipLevels) {
-    $more.VICTORY_TEXTURE_SKIP_LEVELS = [string]$SkipLevels
-    $more.VICTORY_TEXTURE_SKIP_MIN = '2048'
-}
 if ($BestFit) { $more.VICTORY_POOL_BEST_FIT = '1' }
 if ($TextureWaitsOnly) { $more.VICTORY_WAIT_RESIDENT = 'textures' }
 
